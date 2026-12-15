@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0e82869c046b3e54199e8ed7d868aa7a, type: 3}
+  m_Name: Machine Gun
+  m_EditorClassIdentifier: 
+  weaponPrefab: {fileID: 1913044075027560838, guid: 7f9fa6f916276bb449949818134dac8e,
+    type: 3}
+  Damage: 30
+  FireRate: 0.3
+  hitParticle: {fileID: 320673526135221070, guid: e90a40e7db14b8945b549dc21eb558cf,
+    type: 3}
+  IsAutomatic: 1
+  canZoom: 0
+  zoomAmount: 10
+  currentState: 0
+  magazineSize: 30
+  canReload: 1
+  shootClip: {fileID: 8300000, guid: 06c736631173a8f46bfc6509d9df5623, type: 3}
+  reloadClip: {fileID: 8300000, guid: 9c41bb9129e4dc641a35a82de1b6f6e9, type: 3}
