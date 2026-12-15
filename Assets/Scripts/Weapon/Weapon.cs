@@ -48,6 +48,7 @@ public class Weapon : MonoBehaviour
 
     public void DisableDamage()
     {
+        if(damageCollider == null) return;
         damageCollider.enabled = false;
     }
 
