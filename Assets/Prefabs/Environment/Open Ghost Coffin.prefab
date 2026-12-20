@@ -230,3 +230,4 @@ MonoBehaviour:
   spawnPrefab: {fileID: 273046277115520768, guid: 88278ab4e800e444eb439bcde95bf679,
     type: 3}
   spawnTime: 3
+  totalSpawnLimit: 3

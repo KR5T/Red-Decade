@@ -22,6 +22,7 @@ public class PlayerHealth : MonoBehaviour
     public void TakeDamage(int damageTaken)
     {
         health -= damageTaken;
+        GameAudio.Play(health <= 0 ? "SFX_Player_Death" : "SFX_Player_Hurt");
         impulseSource.GenerateImpulse();
         var pad = healthBar.padding;
         pad.w -= damageTaken*2.61f; 

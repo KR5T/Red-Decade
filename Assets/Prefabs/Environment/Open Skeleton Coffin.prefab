@@ -132,6 +132,7 @@ MonoBehaviour:
   spawnPrefab: {fileID: 6451748638854297299, guid: b62b947c8bd01d441837234773e03707,
     type: 3}
   spawnTime: 3
+  totalSpawnLimit: 3
 --- !u!1 &4341201980792292669
 GameObject:
   m_ObjectHideFlags: 0
