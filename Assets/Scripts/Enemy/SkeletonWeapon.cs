@@ -47,6 +47,7 @@ public class SkeletonWeapon : MonoBehaviour
     {
         if(other.GetComponent<PlayerHealth>())
         {
+            GameAudio.PlayRandom("SFX_Enemy_Melee_", 3, 0.8f);
             player.TakeDamage(damage);
         }
     }
