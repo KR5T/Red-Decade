@@ -36,6 +36,8 @@ public class MainMenuController : MonoBehaviour
     public TextMeshProUGUI fovText;
     public Slider screenShakeSlider;
     public TextMeshProUGUI screenShakeText;
+    public Slider brightnessSlider;
+    public TextMeshProUGUI brightnessText;
     public Toggle muzzleFlashToggle;
 
     [Header("Gameplay Settings")]
@@ -54,7 +56,12 @@ public class MainMenuController : MonoBehaviour
     public Toggle visualSoundCuesToggle;
     public Toggle autoReloadToggle;
 
-    private int currentDifficulty = 1; // 0: Kolay, 1: Normal, 2: Zor
+    protected virtual bool CanChangeDifficulty => true;
+
+    private int currentDifficulty = 1; // 0: Easy, 1: Normal, 2: Hard
+    private readonly HashSet<Button> registeredClickButtons = new HashSet<Button>();
+    private Button continueButton;
+    private TextMeshProUGUI continueButtonText;
 
     protected virtual void Start()
     {
@@ -65,8 +72,59 @@ public class MainMenuController : MonoBehaviour
         if (optionsPanel != null) optionsPanel.SetActive(false);
         if (mainButtonsPanel != null) mainButtonsPanel.SetActive(true);
 
+        EnsureBrightnessSlider();
         LoadAllSettings();
         RegisterToggleListeners();
+        RegisterButtonClickSounds();
+        RefreshContinueButton();
+    }
+
+    protected void RefreshContinueButton()
+    {
+        if (mainButtonsPanel == null || !CanChangeDifficulty) return;
+
+        if (continueButton == null)
+        {
+            Button[] buttons = mainButtonsPanel.GetComponentsInChildren<Button>(true);
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                if (buttons[i] != null && buttons[i].name.IndexOf("Continue", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    continueButton = buttons[i];
+                    continueButtonText = continueButton.GetComponentInChildren<TextMeshProUGUI>(true);
+                    break;
+                }
+            }
+        }
+
+        if (continueButton == null) return;
+
+        bool hasCheckpoint = GameSettings.HasCheckpoint;
+        continueButton.interactable = hasCheckpoint;
+        if (continueButtonText != null)
+        {
+            continueButtonText.color = hasCheckpoint
+                ? new Color(0.95f, 0.15f, 0.15f, 1f)
+                : new Color(0.45f, 0.45f, 0.45f, 0.85f);
+        }
+    }
+
+    protected void RegisterButtonClickSounds()
+    {
+        Button[] buttons = GetComponentsInChildren<Button>(true);
+        for (int i = 0; i < buttons.Length; i++)
+        {
+            Button b = buttons[i];
+            if (b != null && registeredClickButtons.Add(b))
+            {
+                b.onClick.AddListener(PlayButtonClickSFX);
+            }
+        }
+    }
+
+    protected void PlayButtonClickSFX()
+    {
+        GameAudio.PlayUI("SFX_UI_Click", 0.8f);
     }
 
     protected void RegisterToggleListeners()
@@ -84,62 +142,121 @@ public class MainMenuController : MonoBehaviour
         if (autoReloadToggle != null) autoReloadToggle.onValueChanged.AddListener(SetAutoReload);
     }
 
+    protected void EnsureBrightnessSlider()
+    {
+        if (brightnessSlider != null || screenShakeSlider == null || screenShakeSlider.transform.parent == null) return;
+
+        Transform rowTemplate = screenShakeSlider.transform.parent;
+        Transform videoPanel = rowTemplate.parent;
+        if (videoPanel == null) return;
+
+        Transform existing = videoPanel.Find("Sli_Brightness");
+        GameObject row = existing != null ? existing.gameObject : Instantiate(rowTemplate.gameObject, videoPanel);
+        row.name = "Sli_Brightness";
+        row.transform.localScale = Vector3.one;
+
+        RectTransform rt = row.GetComponent<RectTransform>();
+        if (rt != null)
+        {
+            rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, -110f);
+        }
+
+        Transform labelTf = row.transform.Find("Label");
+        if (labelTf != null)
+        {
+            TextMeshProUGUI labelTmp = labelTf.GetComponent<TextMeshProUGUI>();
+            if (labelTmp != null) labelTmp.text = "SCREEN BRIGHTNESS";
+        }
+
+        Transform valueTf = row.transform.Find("ValueText");
+        if (valueTf != null)
+        {
+            brightnessText = valueTf.GetComponent<TextMeshProUGUI>();
+        }
+
+        brightnessSlider = row.GetComponentInChildren<Slider>(true);
+        if (brightnessSlider != null)
+        {
+            // Wipe cloned persistent Inspector listeners (e.g. SetScreenShake) before binding brightness.
+            brightnessSlider.onValueChanged = new Slider.SliderEvent();
+            brightnessSlider.minValue = 0.5f;
+            brightnessSlider.maxValue = 1.5f;
+            brightnessSlider.wholeNumbers = false;
+            brightnessSlider.onValueChanged.AddListener(SetBrightness);
+        }
+    }
+
     public void LoadAllSettings()
     {
         // Audio
-        float masterVol = PlayerPrefs.GetFloat("MasterVolume", 1.0f);
-        if (masterVolumeSlider != null) { masterVolumeSlider.value = masterVol; SetMasterVolume(masterVol); }
+        float masterVol = GameSettings.MasterVolume;
+        if (masterVolumeSlider != null) { masterVolumeSlider.SetValueWithoutNotify(masterVol); SetMasterVolume(masterVol); }
 
-        float musicVol = PlayerPrefs.GetFloat("MusicVolume", 0.8f);
-        if (musicVolumeSlider != null) { musicVolumeSlider.value = musicVol; SetMusicVolume(musicVol); }
+        float musicVol = GameSettings.MusicVolume;
+        if (musicVolumeSlider != null) { musicVolumeSlider.SetValueWithoutNotify(musicVol); SetMusicVolume(musicVol); }
 
-        float sfxVol = PlayerPrefs.GetFloat("SFXVolume", 0.9f);
-        if (sfxVolumeSlider != null) { sfxVolumeSlider.value = sfxVol; SetSFXVolume(sfxVol); }
+        float sfxVol = GameSettings.SFXVolume;
+        if (sfxVolumeSlider != null) { sfxVolumeSlider.SetValueWithoutNotify(sfxVol); SetSFXVolume(sfxVol); }
 
-        if (bulletTimePitchToggle != null) bulletTimePitchToggle.isOn = PlayerPrefs.GetInt("BulletTimePitch", 1) == 1;
-        if (pickupSFXToggle != null) pickupSFXToggle.isOn = PlayerPrefs.GetInt("PickupSFX", 1) == 1;
+        if (bulletTimePitchToggle != null) bulletTimePitchToggle.SetIsOnWithoutNotify(GameSettings.BulletTimePitch);
+        if (pickupSFXToggle != null) pickupSFXToggle.SetIsOnWithoutNotify(GameSettings.PickupSFX);
 
         // Video
-        if (fullscreenToggle != null) fullscreenToggle.isOn = Screen.fullScreen;
+        bool fs = GameSettings.Fullscreen;
+        Screen.fullScreen = fs;
+        if (fullscreenToggle != null) fullscreenToggle.SetIsOnWithoutNotify(fs);
 
-        float fov = PlayerPrefs.GetFloat("FieldOfView", 90f);
-        if (fovSlider != null) { fovSlider.value = fov; SetFOV(fov); }
+        float fov = GameSettings.FieldOfView;
+        if (fovSlider != null) { fovSlider.SetValueWithoutNotify(fov); SetFOV(fov); }
 
-        float shake = PlayerPrefs.GetFloat("ScreenShake", 1.0f);
-        if (screenShakeSlider != null) { screenShakeSlider.value = shake; SetScreenShake(shake); }
+        float shake = GameSettings.ScreenShake;
+        if (screenShakeSlider != null) { screenShakeSlider.SetValueWithoutNotify(shake); SetScreenShake(shake); }
 
-        if (muzzleFlashToggle != null) muzzleFlashToggle.isOn = PlayerPrefs.GetInt("MuzzleFlash", 1) == 1;
+        float brightness = GameSettings.ScreenBrightness;
+        if (brightnessSlider != null)
+        {
+            brightnessSlider.SetValueWithoutNotify(brightness);
+            SetBrightness(brightness);
+        }
+
+        if (muzzleFlashToggle != null) muzzleFlashToggle.SetIsOnWithoutNotify(GameSettings.MuzzleFlash);
 
         // Gameplay
-        currentDifficulty = PlayerPrefs.GetInt("Difficulty", 1);
-        SetDifficulty(currentDifficulty);
+        currentDifficulty = GameSettings.Difficulty;
+        UpdateDifficultyVisuals();
 
-        if (damageVignetteToggle != null) damageVignetteToggle.isOn = PlayerPrefs.GetInt("DamageVignette", 1) == 1;
-        if (bulletTimeFilterToggle != null) bulletTimeFilterToggle.isOn = PlayerPrefs.GetInt("BulletTimeFilter", 1) == 1;
+        if (damageVignetteToggle != null) damageVignetteToggle.SetIsOnWithoutNotify(GameSettings.DamageVignette);
+        if (bulletTimeFilterToggle != null) bulletTimeFilterToggle.SetIsOnWithoutNotify(GameSettings.BulletTimeFilter);
 
         // Controls
-        float sens = PlayerPrefs.GetFloat("MouseSensitivity", 1.5f);
-        if (mouseSensitivitySlider != null) { mouseSensitivitySlider.value = sens; SetMouseSensitivity(sens); }
+        float sens = GameSettings.MouseSensitivity;
+        if (mouseSensitivitySlider != null) { mouseSensitivitySlider.SetValueWithoutNotify(sens); SetMouseSensitivity(sens); }
 
         // Accessibility
-        if (reducedEffectsToggle != null) reducedEffectsToggle.isOn = PlayerPrefs.GetInt("ReducedEffects", 0) == 1;
-        if (highContrastHUDToggle != null) highContrastHUDToggle.isOn = PlayerPrefs.GetInt("HighContrastHUD", 0) == 1;
-        if (disableScreenShakeToggle != null) disableScreenShakeToggle.isOn = PlayerPrefs.GetInt("DisableScreenShake", 0) == 1;
-        if (visualSoundCuesToggle != null) visualSoundCuesToggle.isOn = PlayerPrefs.GetInt("VisualSoundCues", 0) == 1;
-        if (autoReloadToggle != null) autoReloadToggle.isOn = PlayerPrefs.GetInt("AutoReload", 1) == 1;
+        if (reducedEffectsToggle != null) reducedEffectsToggle.SetIsOnWithoutNotify(GameSettings.ReducedEffects);
+        if (highContrastHUDToggle != null) highContrastHUDToggle.SetIsOnWithoutNotify(GameSettings.HighContrastHUD);
+        if (disableScreenShakeToggle != null) disableScreenShakeToggle.SetIsOnWithoutNotify(GameSettings.DisableScreenShake);
+        if (visualSoundCuesToggle != null) visualSoundCuesToggle.SetIsOnWithoutNotify(GameSettings.VisualSoundCues);
+        if (autoReloadToggle != null) autoReloadToggle.SetIsOnWithoutNotify(GameSettings.AutoReload);
     }
 
     #region Main Menu Actions
     public void OnNewGameClicked()
     {
-        // TODO: Ana proje sahne yonlendirmesini buraya veya Inspector OnClick olayina baglayin.
+        GameSettings.ClearCheckpoint();
+        Time.timeScale = 1f;
+        Time.fixedDeltaTime = 0.02f;
+        PlayerHealth.ResetDeathFlag();
         if (!string.IsNullOrEmpty(gameSceneName)) SceneManager.LoadScene(gameSceneName);
     }
 
     public void OnContinueClicked()
     {
-        // TODO: Kayitli oyuna devam etme sahne yonlendirmesini buraya veya Inspector OnClick olayina baglayin.
-        if (!string.IsNullOrEmpty(gameSceneName)) SceneManager.LoadScene(gameSceneName);
+        if (!GameSettings.HasCheckpoint) return;
+        Time.timeScale = 1f;
+        Time.fixedDeltaTime = 0.02f;
+        PlayerHealth.ResetDeathFlag();
+        SceneManager.LoadScene(GameSettings.CheckpointScene);
     }
 
     public virtual void OnOptionsClicked()
@@ -253,6 +370,14 @@ public class MainMenuController : MonoBehaviour
         if (screenShakeText != null) screenShakeText.text = Mathf.RoundToInt(shake * 100f) + "%";
     }
 
+    public void SetBrightness(float brightness)
+    {
+        brightness = Mathf.Clamp(brightness, 0.5f, 1.5f);
+        PlayerPrefs.SetFloat("ScreenBrightness", brightness);
+        if (brightnessText != null) brightnessText.text = Mathf.RoundToInt(brightness * 100f) + "%";
+        GameAudio.ApplyBrightnessNow();
+    }
+
     public void SetMuzzleFlash(bool enabled)
     {
         PlayerPrefs.SetInt("MuzzleFlash", enabled ? 1 : 0);
@@ -260,22 +385,31 @@ public class MainMenuController : MonoBehaviour
     #endregion
 
     #region Gameplay Settings
-    public void SetDifficulty(int diffIndex)
+    public virtual void SetDifficulty(int diffIndex)
     {
-        currentDifficulty = diffIndex;
-        PlayerPrefs.SetInt("Difficulty", currentDifficulty);
-
-        if (difficultyButtons != null)
+        if (!CanChangeDifficulty)
         {
-            for (int i = 0; i < difficultyButtons.Length; i++)
+            UpdateDifficultyVisuals();
+            return;
+        }
+        currentDifficulty = Mathf.Clamp(diffIndex, 0, 2);
+        PlayerPrefs.SetInt("Difficulty", currentDifficulty);
+        UpdateDifficultyVisuals();
+    }
+
+    protected void UpdateDifficultyVisuals()
+    {
+        if (difficultyButtons == null) return;
+        for (int i = 0; i < difficultyButtons.Length; i++)
+        {
+            if (difficultyButtons[i] != null)
             {
-                if (difficultyButtons[i] != null)
+                var img = difficultyButtons[i].GetComponent<Image>();
+                if (img != null)
                 {
-                    var img = difficultyButtons[i].GetComponent<Image>();
-                    if (img != null)
-                    {
-                        img.color = (i == currentDifficulty) ? new Color(0.9f, 0.15f, 0.13f, 1f) : new Color(0.2f, 0.2f, 0.25f, 1f);
-                    }
+                    img.color = (i == currentDifficulty)
+                        ? new Color(0.9f, 0.15f, 0.13f, 1f)
+                        : new Color(0.2f, 0.2f, 0.25f, 1f);
                 }
             }
         }
@@ -289,6 +423,7 @@ public class MainMenuController : MonoBehaviour
     public void SetBulletTimeFilter(bool enabled)
     {
         PlayerPrefs.SetInt("BulletTimeFilter", enabled ? 1 : 0);
+        GameAudio.ApplyBrightnessNow();
     }
     #endregion
 
@@ -304,11 +439,6 @@ public class MainMenuController : MonoBehaviour
     public void SetReducedEffects(bool enabled)
     {
         PlayerPrefs.SetInt("ReducedEffects", enabled ? 1 : 0);
-        if (enabled)
-        {
-            if (screenShakeSlider != null) { screenShakeSlider.value = 0.2f; SetScreenShake(0.2f); }
-            if (muzzleFlashToggle != null) muzzleFlashToggle.isOn = false;
-        }
     }
 
     public void SetHighContrastHUD(bool enabled)
@@ -319,11 +449,6 @@ public class MainMenuController : MonoBehaviour
     public void SetDisableScreenShake(bool disabled)
     {
         PlayerPrefs.SetInt("DisableScreenShake", disabled ? 1 : 0);
-        if (disabled && screenShakeSlider != null)
-        {
-            screenShakeSlider.value = 0f;
-            SetScreenShake(0f);
-        }
     }
 
     public void SetVisualSoundCues(bool enabled)
@@ -339,8 +464,9 @@ public class MainMenuController : MonoBehaviour
 
     public void ResetToDefaults()
     {
-        PlayerPrefs.DeleteAll();
+        GameSettings.ResetAllSettings(CanChangeDifficulty);
         LoadAllSettings();
+        SaveAllSettings();
         Debug.Log("[MainMenu] All settings reset to defaults.");
     }
 

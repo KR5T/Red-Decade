@@ -19,6 +19,14 @@ public class Enemy : MonoBehaviour
     protected virtual void Start()
     {
         player = FindAnyObjectByType<FirstPersonController>();
+        if (agent != null && !agent.isOnNavMesh)
+        {
+            NavMeshHit hit;
+            if (NavMesh.SamplePosition(transform.position, out hit, 3f, NavMesh.AllAreas))
+            {
+                agent.Warp(hit.position);
+            }
+        }
     }
 
     protected virtual void Update()
@@ -28,6 +36,7 @@ public class Enemy : MonoBehaviour
 
     private void RecalculatePlayerDestination()
     {
+        if (agent == null || !agent.isOnNavMesh) return;
         if (player && !isStunned)
             agent.SetDestination(player.transform.position);
         else

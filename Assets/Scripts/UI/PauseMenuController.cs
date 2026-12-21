@@ -1,8 +1,10 @@
 using System;
 using System.Reflection;
+using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
 #endif
@@ -22,8 +24,29 @@ public class PauseMenuController : MainMenuController
     public UnityEvent onGamePaused;
     public UnityEvent onGameResumed;
 
+    public static bool IsPaused { get; private set; }
+    private static PauseMenuController activeInstance;
+
+    protected override bool CanChangeDifficulty => false;
+
     private bool isPaused = false;
     private float prePauseTimeScale = 1f;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetStatics()
+    {
+        IsPaused = false;
+        activeInstance = null;
+    }
+
+    public static void ForceCloseIfOpen()
+    {
+        IsPaused = false;
+        if (activeInstance == null) return;
+        activeInstance.isPaused = false;
+        if (activeInstance.pauseMenuPanel != null) activeInstance.pauseMenuPanel.SetActive(false);
+        if (activeInstance.optionsPanel != null) activeInstance.optionsPanel.SetActive(false);
+    }
 
     // Optional reflection cache if StarterAssetsInputs exists in target project
     private Component cachedStarterInputs;
@@ -37,6 +60,9 @@ public class PauseMenuController : MainMenuController
 
     protected override void Start()
     {
+        activeInstance = this;
+        isPaused = false;
+        IsPaused = false;
         Time.timeScale = 1f;
         Time.fixedDeltaTime = 0.02f;
 
@@ -47,12 +73,72 @@ public class PauseMenuController : MainMenuController
 
         SetGameplayCursor(true);
 
+        EnsureBrightnessSlider();
         LoadAllSettings();
         RegisterToggleListeners();
+        RegisterButtonClickSounds();
+        LockDifficultyInPauseMenu();
+    }
+
+    void LockDifficultyInPauseMenu()
+    {
+        if (difficultyButtons == null || difficultyButtons.Length == 0 || difficultyButtons[0] == null) return;
+
+        for (int i = 0; i < difficultyButtons.Length; i++)
+        {
+            if (difficultyButtons[i] != null)
+            {
+                difficultyButtons[i].interactable = false;
+            }
+        }
+
+        Transform rowTf = difficultyButtons[0].transform.parent;
+        if (rowTf == null || rowTf.Find("DifficultyLockOverlay") != null) return;
+
+        GameObject overlayGo = new GameObject("DifficultyLockOverlay", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        overlayGo.transform.SetParent(rowTf, false);
+        overlayGo.transform.SetAsLastSibling();
+
+        RectTransform rt = overlayGo.GetComponent<RectTransform>();
+        rt.anchorMin = new Vector2(1f, 0.5f);
+        rt.anchorMax = new Vector2(1f, 0.5f);
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.anchoredPosition = new Vector2(-70f, 0f);
+        rt.sizeDelta = new Vector2(332f, 44f);
+
+        Image img = overlayGo.GetComponent<Image>();
+        img.color = new Color(0f, 0f, 0f, 0.90f);
+        img.raycastTarget = true;
+
+        GameObject textGo = new GameObject("LockText", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
+        textGo.transform.SetParent(overlayGo.transform, false);
+
+        RectTransform textRt = textGo.GetComponent<RectTransform>();
+        textRt.anchorMin = Vector2.zero;
+        textRt.anchorMax = Vector2.one;
+        textRt.offsetMin = new Vector2(6f, 2f);
+        textRt.offsetMax = new Vector2(-6f, -2f);
+
+        TextMeshProUGUI tmp = textGo.GetComponent<TextMeshProUGUI>();
+        TextMeshProUGUI refTmp = difficultyButtons[0].GetComponentInChildren<TextMeshProUGUI>(true);
+        if (refTmp != null && refTmp.font != null)
+        {
+            tmp.font = refTmp.font;
+        }
+        tmp.text = "ONLY CHANGEABLE IN MAIN MENU";
+        tmp.enableAutoSizing = true;
+        tmp.fontSizeMin = 11f;
+        tmp.fontSizeMax = 18f;
+        tmp.fontSize = 16f;
+        tmp.alignment = TextAlignmentOptions.Center;
+        tmp.color = new Color(0.95f, 0.95f, 0.95f, 1f);
+        tmp.enableWordWrapping = false;
+        tmp.raycastTarget = false;
     }
 
     void Update()
     {
+        if (PlayerHealth.IsPlayerDead || LevelManager.IsLevelDone) return;
         if (!WasEscapePressedThisFrame()) return;
 
         if (optionsPanel != null && optionsPanel.activeSelf)
@@ -86,7 +172,10 @@ public class PauseMenuController : MainMenuController
 
     public void PauseGame()
     {
+        if (PlayerHealth.IsPlayerDead || LevelManager.IsLevelDone) return;
+
         isPaused = true;
+        IsPaused = true;
         prePauseTimeScale = Time.timeScale > 0f ? Time.timeScale : 1f;
         Time.timeScale = 0f;
         Time.fixedDeltaTime = 0.02f;
@@ -103,6 +192,7 @@ public class PauseMenuController : MainMenuController
     public void ResumeGame()
     {
         isPaused = false;
+        IsPaused = false;
 
         if (pauseMenuPanel != null) pauseMenuPanel.SetActive(false);
         if (optionsPanel != null) optionsPanel.SetActive(false);
@@ -137,6 +227,7 @@ public class PauseMenuController : MainMenuController
     {
         SaveAllSettings();
         isPaused = false;
+        IsPaused = false;
         Time.timeScale = 1f;
         Time.fixedDeltaTime = 0.02f;
 
@@ -193,6 +284,11 @@ public class PauseMenuController : MainMenuController
 
     void OnDestroy()
     {
+        if (activeInstance == this)
+        {
+            activeInstance = null;
+        }
+        IsPaused = false;
         if (isPaused)
         {
             Time.timeScale = 1f;
