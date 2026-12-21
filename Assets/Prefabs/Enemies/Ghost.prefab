@@ -68,7 +68,7 @@ MonoBehaviour:
     type: 3}
   health: 100
   deathPositionY: 0
-  blowUpClip: {fileID: 8300000, guid: 1f871eb0c484cb34a8a28f66e8f59bed, type: 3}
+  blowUpClip: {fileID: 8300000, guid: 893690539875cf742b6956768dc5a3b7, type: 3}
 --- !u!195 &273046277115520771
 NavMeshAgent:
   m_ObjectHideFlags: 0

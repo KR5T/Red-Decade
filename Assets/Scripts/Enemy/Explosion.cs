@@ -26,8 +26,8 @@ public class Explosion : MonoBehaviour
         {
             PlayerHealth playerHealth = hitCollider.GetComponent<PlayerHealth>();
 
-            if(!playerHealth) continue;
-            playerHealth.TakeDamage(damage);
+            if (!playerHealth) continue;
+            playerHealth.TakeDamage(damage, transform.position);
             break;
         }
     }

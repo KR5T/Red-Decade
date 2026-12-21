@@ -14,6 +14,7 @@ public class WeaponSO : ScriptableObject
     public PlayerState currentState;
     public int magazineSize = 7;
     public bool canReload = false;
+    public float reloadDuration = 1.5f;
     public AudioClip shootClip;
     public AudioClip reloadClip;
 }

@@ -124,8 +124,8 @@ MonoBehaviour:
   m_SourceFontFileGUID: 1d7b176e12f7a254ea7448e4bb628570
   m_SourceFontFile_EditorRef: {fileID: 12800000, guid: 1d7b176e12f7a254ea7448e4bb628570,
     type: 3}
-  m_SourceFontFile: {fileID: 0}
-  m_AtlasPopulationMode: 0
+  m_SourceFontFile: {fileID: 12800000, guid: 1d7b176e12f7a254ea7448e4bb628570, type: 3}
+  m_AtlasPopulationMode: 1
   m_FaceInfo:
     m_FaceIndex: 0
     m_FamilyName: ThreeTwoOneImpact

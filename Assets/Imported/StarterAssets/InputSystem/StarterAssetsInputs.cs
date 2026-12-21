@@ -109,7 +109,10 @@ namespace StarterAssets
 
 		public void SetCursorState(bool newState)
 		{
+			cursorLocked = newState;
+			cursorInputForLook = newState;
 			Cursor.lockState = newState ? CursorLockMode.Locked : CursorLockMode.None;
+			Cursor.visible = !newState;
 		}
 	}
 	

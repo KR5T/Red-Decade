@@ -6,8 +6,10 @@ public class WeaponPickup : Pickup
 {
     public WeaponSO weaponSO;
 
-    protected override void OnPickup(ActiveWeapon activeWeapon)
+    protected override bool OnPickup(ActiveWeapon activeWeapon)
     {
+        if (weaponSO == null) return false;
         activeWeapon.SwitchWeapon(weaponSO);
+        return true;
     }
 }

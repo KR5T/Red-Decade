@@ -45,7 +45,7 @@ public class ZoneDoor : MonoBehaviour
 
     IEnumerator Open()
     {
-        if (openSound) AudioSource.PlayClipAtPoint(openSound, transform.position);
+        if (openSound) GameAudio.PlayClip(openSound, 0.9f, "DOOR OPEN");
         while ((transform.position - openPos).sqrMagnitude > 0.0004f)
         {
             transform.position = Vector3.MoveTowards(transform.position, openPos, openSpeed * Time.deltaTime);
