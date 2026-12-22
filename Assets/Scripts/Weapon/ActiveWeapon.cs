@@ -67,29 +67,43 @@ public class ActiveWeapon : MonoBehaviour
             inputs.shoot = false;
     }
 
+    [Header("Katana Combo")]
+    [SerializeField] float comboResetTime = 0.8f;   // bu kadar vurulmazsa kombo sağ vuruştan başlar
+    [SerializeField] float slashBufferTime = 0.2f;  // bekleme süresindeki tık bu kadar süre hatırlanır
+    [SerializeField] float slashBlendTime = 0.05f;  // vuruşlar arası geçiş süresi (kısa = anlık tepki)
+    static readonly int RIGHT_SLASH_STATE = Animator.StringToHash("Katana Slash");
+    static readonly int LEFT_SLASH_STATE = Animator.StringToHash("Katana Left Slash");
+    float lastSlashTime;
+    float slashBufferedAt = -1f;
+
     public void HandleSlash()
     {
-        if(currentWeaponSO.currentState == WeaponSO.PlayerState.Melee && ammoIcon.activeSelf){ammoIcon.SetActive(false);} 
-        if(!inputs.slash || currentWeaponSO.currentState != WeaponSO.PlayerState.Melee) return;
+        if (currentWeaponSO.currentState != WeaponSO.PlayerState.Melee) return;
+        if (ammoIcon.activeSelf) ammoIcon.SetActive(false);
 
-        if(currentTime >= currentWeaponSO.FireRate)
+        // Tıkı tüket ama hemen unutma: bekleme süresi bitince kısa bir süre içinde çalışsın
+        if (inputs.slash)
         {
-            currentTime = 0f;
-
-            if (comboIndex == 0)
-            {
-                animator.SetTrigger("KatanaRight");
-                activeWeapon.PlayWeaponSound(currentWeaponSO.shootClip);
-                comboIndex = 1;
-            }
-            else
-            {
-                animator.SetTrigger("KatanaLeft");
-                activeWeapon.PlayWeaponSound(currentWeaponSO.shootClip);
-                comboIndex = 0;
-            }
             inputs.slash = false;
+            slashBufferedAt = Time.time;
         }
+        if (slashBufferedAt < 0f || Time.time - slashBufferedAt > slashBufferTime) return;
+        if (currentTime < currentWeaponSO.FireRate) return;
+
+        slashBufferedAt = -1f;
+        currentTime = 0f;
+
+        if (Time.time - lastSlashTime > comboResetTime) comboIndex = 0;
+        lastSlashTime = Time.time;
+
+        // Önceki vuruşun hasar collider'ını kapat; yeni vuruşun EnableDamage'i tekrar açınca
+        // aynı düşmana ikinci kez OnTriggerEnter düşsün (kombo her vuruşta hasar versin)
+        activeWeapon.DisableDamage();
+
+        // Trigger yerine doğrudan geçiş: o an hangi animasyonda olursa olsun anında başlar
+        animator.CrossFadeInFixedTime(comboIndex == 0 ? RIGHT_SLASH_STATE : LEFT_SLASH_STATE, slashBlendTime, 0, 0f);
+        activeWeapon.PlayWeaponSound(currentWeaponSO.shootClip);
+        comboIndex = 1 - comboIndex;
     }
 
     public void HandleAmmo(int amount)
