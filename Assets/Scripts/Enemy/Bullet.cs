@@ -7,8 +7,10 @@ public class Bullet : MonoBehaviour
     public float bulletSpeed = 6f;
     public GameObject hitParticleEffect, bloodEffect;
     AudioSource audi;
-    Rigidbody rigby;  
+    Rigidbody rigby;
     int damage;
+    Vector3 originPosition;
+    Transform shooterRoot;
 
     void Awake()
     {
@@ -18,24 +20,42 @@ public class Bullet : MonoBehaviour
 
     void Start()
     {
-        rigby.velocity = transform.forward*bulletSpeed;
-        audi.Play();
+        originPosition = transform.position;
+        rigby.velocity = transform.forward * bulletSpeed;
+        if (audi != null)
+        {
+            audi.pitch = GameAudio.CurrentSfxPitch;
+            audi.volume = GameSettings.SFXVolume * 0.8f;
+            audi.Play();
+        }
+        GameAudio.NotifyVisualCue("GUNSHOT");
     }
-    
-    public void Init(int damage)
+
+    public void Init(int damage, Transform shooterRoot = null)
     {
         this.damage = damage;
+        this.shooterRoot = shooterRoot;
     }
 
     void OnTriggerEnter(Collider other)
     {
-        PlayerHealth playerHealth = other.GetComponent<PlayerHealth>();
-        
-        Instantiate(hitParticleEffect, transform.position, Quaternion.identity);
-        if (playerHealth)
+        if (shooterRoot != null && other.transform.root == shooterRoot) return;
+
+        PlayerHealth playerHealth = other.GetComponentInParent<PlayerHealth>();
+        if (other.isTrigger && playerHealth == null) return;
+
+        if (hitParticleEffect != null && (!GameSettings.ReducedEffects || playerHealth != null))
         {
-            playerHealth.TakeDamage(damage);
-            Instantiate(bloodEffect, transform.position, Quaternion.identity);
+            Instantiate(hitParticleEffect, transform.position, Quaternion.identity);
+        }
+
+        if (playerHealth != null)
+        {
+            playerHealth.TakeDamage(damage, originPosition);
+            if (bloodEffect != null && !GameSettings.ReducedEffects)
+            {
+                Instantiate(bloodEffect, transform.position, Quaternion.identity);
+            }
         }
 
         Destroy(this.gameObject);

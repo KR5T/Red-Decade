@@ -10,20 +10,27 @@ public abstract class Pickup : MonoBehaviour
 
     void Update()
     {
-        transform.Rotate(0f, rotationSpeed*Time.deltaTime,0f);
+        transform.Rotate(0f, rotationSpeed * Time.deltaTime, 0f);
     }
 
     void OnTriggerEnter(Collider other)
     {
+        if (!other.CompareTag(PLAYER_STRING)) return;
+
         weapon = other.GetComponentInChildren<Weapon>();
-        
-        if (other.CompareTag(PLAYER_STRING))
+        ActiveWeapon activeWeapon = other.GetComponentInChildren<ActiveWeapon>();
+        if (activeWeapon == null) return;
+
+        if (OnPickup(activeWeapon))
         {
-            ActiveWeapon activeWeapon = other.GetComponentInChildren<ActiveWeapon>();
-            OnPickup(activeWeapon);
-            Destroy(this.gameObject);
+            OnConsumed();
         }
     }
 
-    protected abstract void OnPickup(ActiveWeapon activeWeapon);
+    protected abstract bool OnPickup(ActiveWeapon activeWeapon);
+
+    protected virtual void OnConsumed()
+    {
+        Destroy(this.gameObject);
+    }
 }

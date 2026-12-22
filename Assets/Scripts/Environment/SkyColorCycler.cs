@@ -17,6 +17,9 @@ public class SkyColorCycler : MonoBehaviour
     [Tooltip("Ortam ışığının gökyüzü rengine göre parlaklığı. 1 = önceki skybox aydınlatmasıyla aynı.")]
     [SerializeField, Range(0f, 3f)] float ambientMultiplier = 1f;
 
+    [Tooltip("Kapalıysa yalnızca gökyüzü döner, sahnenin ortam ışığı değişmez (Level2).")]
+    [SerializeField] bool affectAmbient = true;
+
     static readonly int TintId = Shader.PropertyToID("_Tint");
 
     Material originalSky;
@@ -41,7 +44,7 @@ public class SkyColorCycler : MonoBehaviour
         // Skybox'tan gelen ortam ışığı çalışırken kendiliğinden güncellenmez, bu yüzden düz renge geçilir
         originalAmbientMode = RenderSettings.ambientMode;
         originalAmbientLight = RenderSettings.ambientLight;
-        RenderSettings.ambientMode = AmbientMode.Flat;
+        if (affectAmbient) RenderSettings.ambientMode = AmbientMode.Flat;
     }
 
     void Update()
@@ -51,15 +54,18 @@ public class SkyColorCycler : MonoBehaviour
         Color skyColor = skyGradient.Evaluate(t);
 
         runtimeSky.SetColor(TintId, skyColor);
-        RenderSettings.ambientLight = skyColor * ambientMultiplier;
+        if (affectAmbient) RenderSettings.ambientLight = skyColor * ambientMultiplier;
     }
 
     void OnDestroy()
     {
         if (runtimeSky == null) return;
         RenderSettings.skybox = originalSky;
-        RenderSettings.ambientMode = originalAmbientMode;
-        RenderSettings.ambientLight = originalAmbientLight;
+        if (affectAmbient)
+        {
+            RenderSettings.ambientMode = originalAmbientMode;
+            RenderSettings.ambientLight = originalAmbientLight;
+        }
         Destroy(runtimeSky);
     }
 

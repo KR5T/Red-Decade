@@ -24,5 +24,6 @@ MonoBehaviour:
   currentState: 0
   magazineSize: 7
   canReload: 1
-  shootClip: {fileID: 8300000, guid: 9af3572e72f6c7944b5fa10845e7e19e, type: 3}
+  reloadDuration: 1.4
+  shootClip: {fileID: 8300000, guid: b70297f0998f8d8419601eac08c102cd, type: 3}
   reloadClip: {fileID: 8300000, guid: b48151366874f8347b243de63845ecc4, type: 3}
