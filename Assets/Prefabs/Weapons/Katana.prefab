@@ -44,7 +44,7 @@ GameObject:
   - component: {fileID: 5754005096396079676}
   - component: {fileID: 5359287046771695051}
   - component: {fileID: 1704409263846710091}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: katana blade
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -343,7 +343,7 @@ GameObject:
   - component: {fileID: 115387695593345396}
   - component: {fileID: 215542857329111971}
   - component: {fileID: 9105730325913682698}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: katana
   m_TagString: Untagged
   m_Icon: {fileID: 0}
