@@ -247,7 +247,8 @@ public class MainMenuController : MonoBehaviour
         Time.timeScale = 1f;
         Time.fixedDeltaTime = 0.02f;
         PlayerHealth.ResetDeathFlag();
-        if (!string.IsNullOrEmpty(gameSceneName)) SceneManager.LoadScene(gameSceneName);
+        if (string.IsNullOrEmpty(gameSceneName)) return;
+        DiaryIntro.Show(() => SceneManager.LoadScene(gameSceneName));
     }
 
     public void OnContinueClicked()
