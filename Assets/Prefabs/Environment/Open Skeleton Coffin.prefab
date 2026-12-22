@@ -113,8 +113,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   animator: {fileID: 0}
-  deathVFX: {fileID: 6516099677237845831, guid: 402f1e278b4bb2547b12a9e75d395a31,
-    type: 3}
+  deathVFX: {fileID: 0}
   health: 50
   deathPositionY: 0
 --- !u!114 &6492579281455514504

@@ -5871,8 +5871,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   animator: {fileID: 8377545888106554889}
-  deathVFX: {fileID: 6516099677237845831, guid: 402f1e278b4bb2547b12a9e75d395a31,
-    type: 3}
+  deathVFX: {fileID: 7545134515690593372, guid: ebdca8da1438501418d52693d09fdb3d, type: 3}
   health: 150
   deathPositionY: 1
   blowUpClip: {fileID: 0}

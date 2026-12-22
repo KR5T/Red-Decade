@@ -89,6 +89,7 @@ public class EnemyHealth : MonoBehaviour
         Vector3 damagePosition = transform.position;
         damagePosition.y = transform.position.y + deathPositionY;
         if (deathVFX) Instantiate(deathVFX, damagePosition, Quaternion.identity);
+        DeathScene.Spawn(gameObject, deathVFX);
         if (blowUpClip != null)
         {
             GameAudio.PlayClip(blowUpClip, 1f, "EXPLOSION");
