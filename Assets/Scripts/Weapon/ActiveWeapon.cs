@@ -378,74 +378,56 @@ public class ActiveWeapon : MonoBehaviour
         }
     }
 
+    [Header("Katana Combo")]
+    [SerializeField] float comboResetTime = 0.8f;   // bu kadar vurulmazsa kombo sağ vuruştan başlar
+    [SerializeField] float slashBufferTime = 0.2f;  // bekleme süresindeki tık bu kadar süre hatırlanır
+    [SerializeField] float slashBlendTime = 0.05f;  // vuruşlar arası geçiş süresi (kısa = anlık tepki)
+    float lastSlashTime;
+    float slashBufferedAt = -1f;
+
     public void HandleSlash()
     {
-        if (currentWeaponSO.currentState != WeaponSO.PlayerState.Melee) return;
-        if (!inputs.slash) return;
+        if (currentWeaponSO == null || currentWeaponSO.currentState != WeaponSO.PlayerState.Melee) return;
 
-        if (animator == null)
+        if (animator == null || activeWeapon == null)
         {
             inputs.slash = false;
             return;
         }
 
-        bool inTransition = animator.IsInTransition(0);
-        AnimatorStateInfo currentInfo = animator.GetCurrentAnimatorStateInfo(0);
-        AnimatorStateInfo nextInfo = inTransition ? animator.GetNextAnimatorStateInfo(0) : currentInfo;
-        int currentHash = currentInfo.shortNameHash;
-        int activeHash = inTransition ? nextInfo.shortNameHash : currentHash;
-
-        // Ignore slash clicks while the Katana draw animation is still playing.
-        if (currentHash == PICKUP_HASH || activeHash == PICKUP_HASH)
+        // Katana cekme animasyonu surerken tiklari yok say
+        bool drawing = animator.GetCurrentAnimatorStateInfo(0).shortNameHash == PICKUP_HASH
+            || (animator.IsInTransition(0) && animator.GetNextAnimatorStateInfo(0).shortNameHash == PICKUP_HASH);
+        if (drawing)
         {
             inputs.slash = false;
+            slashBufferedAt = -1f;
             return;
         }
 
-        float cooldown = Mathf.Max(0.28f, currentWeaponSO.FireRate);
-        if (currentTime < cooldown)
+        // Tıkı tüket ama hemen unutma: bekleme süresi bitince kısa bir süre içinde çalışsın
+        if (inputs.slash)
         {
-            // Keep a short 0.08s combo input buffer; discard clicks pressed too early.
-            if (currentTime < cooldown - 0.08f)
-            {
-                inputs.slash = false;
-            }
-            return;
+            inputs.slash = false;
+            slashBufferedAt = Time.time;
         }
+        if (slashBufferedAt < 0f || Time.time - slashBufferedAt > slashBufferTime) return;
+        if (currentTime < currentWeaponSO.FireRate) return;
 
-        bool swingRight;
-        if (!inTransition && currentHash == IDLE_HASH)
-        {
-            swingRight = true;
-        }
-        else if (currentHash == KATANA_SLASH_HASH || activeHash == KATANA_SLASH_HASH)
-        {
-            swingRight = false;
-        }
-        else if (currentHash == KATANA_LEFT_SLASH_HASH || activeHash == KATANA_LEFT_SLASH_HASH)
-        {
-            swingRight = true;
-        }
-        else
-        {
-            swingRight = (comboIndex == 0);
-        }
-
-        animator.ResetTrigger("KatanaRight");
-        animator.ResetTrigger("KatanaLeft");
-        if (swingRight)
-        {
-            animator.SetTrigger("KatanaRight");
-            comboIndex = 1;
-        }
-        else
-        {
-            animator.SetTrigger("KatanaLeft");
-            comboIndex = 0;
-        }
-
+        slashBufferedAt = -1f;
         currentTime = 0f;
-        inputs.slash = false;
+
+        if (Time.time - lastSlashTime > comboResetTime) comboIndex = 0;
+        lastSlashTime = Time.time;
+
+        // Önceki vuruşun hasar collider'ını kapat; yeni vuruşun EnableDamage'i tekrar açınca
+        // aynı düşmana ikinci kez OnTriggerEnter düşsün (kombo her vuruşta hasar versin)
+        activeWeapon.DisableDamage();
+
+        // Trigger yerine doğrudan geçiş: o an hangi animasyonda olursa olsun anında başlar
+        animator.CrossFadeInFixedTime(comboIndex == 0 ? KATANA_SLASH_HASH : KATANA_LEFT_SLASH_HASH, slashBlendTime, 0, 0f);
+        lastKatanaStateHash = 0; // sesi LateUpdate'teki MonitorKatanaSwingAudio calar
+        comboIndex = 1 - comboIndex;
     }
 
     void StartReload()
